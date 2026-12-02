@@ -1263,21 +1263,24 @@ function bindRangeSlider(){
             // Move slider according to the mouse position.
             document.onmousemove = (e) => {
 
-                // Distance from the beginning of the bar in pixels.
-                const diff = e.pageX - v.offsetLeft - track.offsetWidth/2
-                
-                // Don't move the track off the bar.
-                if(diff >= 0 && diff <= v.offsetWidth-track.offsetWidth/2){
+                // 바의 화면 위치로 잰다. offsetLeft 는 가장 가까운 position 부모 기준이라
+                // 테마가 #settingsContainerRight 에 position: relative 를 준 뒤로 왼쪽 메뉴 폭만큼 어긋나
+                // 바가 마우스보다 오른쪽(최대값)으로 튀었다. 트랙 left % 는 테두리 안쪽(clientWidth) 기준.
+                const rect = v.getBoundingClientRect()
+                const width = v.clientWidth
+                if(width <= 0){
+                    return
+                }
+                const diff = e.clientX - (rect.left + v.clientLeft) - track.offsetWidth/2
 
-                    // Convert the difference to a percentage.
-                    const perc = (diff/v.offsetWidth)*100
-                    // Calculate the percentage of the closest notch.
-                    const notch = Number(perc/sliderMeta.inc).toFixed(0)*sliderMeta.inc
+                // 바 밖으로 끌어도 무시하지 않고 양 끝에 붙인다.
+                const perc = Math.min(100, Math.max(0, (diff/width)*100))
+                // 가장 가까운 눈금으로.
+                const notch = Math.round(perc/sliderMeta.inc)*sliderMeta.inc
+                const value = sliderMeta.min+(sliderMeta.step*Math.round(notch/sliderMeta.inc))
 
-                    // If we're close to that notch, stick to it.
-                    if(Math.abs(perc-notch) < sliderMeta.inc/2){
-                        updateRangedSlider(v, sliderMeta.min+(sliderMeta.step*(notch/sliderMeta.inc)), notch)
-                    }
+                if(Number(v.getAttribute('value')) !== value){
+                    updateRangedSlider(v, value, notch)
                 }
             }
         }
